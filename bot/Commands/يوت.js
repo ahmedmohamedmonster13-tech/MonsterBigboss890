@@ -85,6 +85,8 @@ function cleanup(filePath) {
 
 module.exports = {
   name: 'يوت',
+  ensureYtdl,
+  YTDL_PATH,
 
   async execute(api, event) {
     const threadID = String(event.threadID);
