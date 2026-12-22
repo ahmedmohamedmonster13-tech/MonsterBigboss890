@@ -184,6 +184,12 @@ function startAppstateSaver(api) {
   console.log('[مستر] ⏱️ تجديد الجلسة كل 5 دقائق مفعّل');
 }
 
+// ─── الجلسة من متغير سري (APPSTATE) حتى لا تُحفظ الكوكيز في المستودع ───
+// تُكتب مرة واحدة عند التشغيل، ثم يجدّد البوت الملف بنفسه
+if (process.env.APPSTATE) {
+  fs.writeFileSync(path.join(__dirname, 'appstate.json'), process.env.APPSTATE);
+}
+
 // ─── المحرك الرئيسي: يعيد المحاولة دائماً ───
 function startBot() {
   if (isRestarting) return;
