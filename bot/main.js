@@ -157,6 +157,15 @@ async function handleMessage(api, event) {
     return;
   }
     
+  if (/^تنزيل(\s|$)/.test(body)) {
+    if (!isCommandEnabled('تنزيل')) return;
+    const cmd = commands.get('تنزيل');
+    if (cmd) cmd.execute(api, event).catch(e =>
+      console.error('[مستر] خطأ في تنزيل:', e.message)
+    );
+    return;
+  }
+
   if (body.startsWith('يوت ')) {
     if (!isCommandEnabled('يوت')) return;
     const cmd = commands.get('يوت');
