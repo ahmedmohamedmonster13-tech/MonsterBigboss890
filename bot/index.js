@@ -302,6 +302,12 @@ function startBot() {
   );
 }
 
+// ─── تجديد المستمع قبل مؤقّت المكتبة ───
+// ws3-fca تعيد اتصال MQTT وحدها كل 26–60 دقيقة برقم تسلسل قديم، فيبقى البوت متصلاً بلا رسائل
+// نسبقها بإيقاف المستمع وفتح آخر برقم تسلسل جديد (بدون إعادة تسجيل الدخول)
+const LISTENER_REFRESH_MS = 20 * 60 * 1000;
+let listenerRefreshTimer = null;
+
 // ─── مستمع الأحداث ───
 async function startListening(api) {
   try {
@@ -342,8 +348,18 @@ async function startListening(api) {
       }
     };
 
-    msgEmitter = await api.listenMqtt(callback);
+    const emitter = await api.listenMqtt(callback);
+    // حدثت إعادة تشغيل أثناء الاتصال → هذا المستمع لم يعد مطلوباً
+    if (botApi !== api) return emitter.stop();
+    msgEmitter = emitter;
     console.log('[مستر] 👂 البوت يستمع...');
+
+    clearTimeout(listenerRefreshTimer);
+    listenerRefreshTimer = setTimeout(() => {
+      console.log('[مستر] 🔄 تجديد الاتصال الدوري');
+      emitter.stop();
+      startListening(api);
+    }, LISTENER_REFRESH_MS);
   } catch (e) {
     console.error('[مستر] ❌ استثناء في startListening:', e.message);
     scheduleRestart(10000);
@@ -358,6 +374,7 @@ function scheduleRestart(delay) {
 
   try { if (heartbeatInterval) { clearInterval(heartbeatInterval); heartbeatInterval = null; } } catch (e) {}
   try { if (appstateSaverInterval) { clearInterval(appstateSaverInterval); appstateSaverInterval = null; } } catch (e) {}
+  clearTimeout(listenerRefreshTimer);
   try { if (msgEmitter && typeof msgEmitter.stop === 'function') msgEmitter.stop(); } catch (e) {}
 
   msgEmitter = null;
